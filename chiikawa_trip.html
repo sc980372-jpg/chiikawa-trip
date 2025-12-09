@@ -1,0 +1,611 @@
+好的，這是您要求的「單頁式旅遊 Web App」的 HTML 程式碼，採用 **吉伊卡哇風 (Chiikawa Style)** 設計。
+
+這個 App 是一個單一 HTML 檔案，適用於手機瀏覽，所有功能資料（行程、清單、記帳）都會儲存在您的手機本地儲存空間 **(LocalStorage)**，讓您在旅行中可以**離線使用**。
+
+-----
+
+## 💻 完整的 HTML 程式碼 (吉伊卡哇風)
+
+```html
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🌸 歡樂採集之旅！東京 WBC 導覽 🌸</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Mochiy+Pop+One&family=Noto+Sans+JP:wght@400;700&display=swap" rel="stylesheet">
+    
+    <style>
+        /* Custom Chiikawa Style Configuration */
+        :root {
+            --color-cream: #FFFBF5; /* 奶油白 */
+            --color-pink: #FFC0CB;  /* 櫻花粉/強調色 */
+            --color-blue: #A7C7E7;  /* 淡藍/輔色 */
+            --color-brown: #5D4037; /* 咖啡色/文字深色 */
+        }
+
+        body {
+            background-color: var(--color-cream);
+            color: var(--color-brown);
+            font-family: 'Noto Sans JP', sans-serif;
+            padding-bottom: 80px; /* Space for fixed navbar */
+        }
+
+        h1, h2, h3, .mochiy {
+            font-family: 'Mochiy Pop One', sans-serif;
+            color: var(--color-brown);
+        }
+
+        .text-pink { color: var(--color-pink); }
+        .bg-pink { background-color: var(--color-pink); }
+        .bg-blue { background-color: var(--color-blue); }
+
+        /* Card Style: Extremely round corners and soft shadow */
+        .card-chiikawa {
+            background-color: white;
+            border: 2px solid var(--color-brown);
+            border-radius: 20px; /* 超圓導角 */
+            box-shadow: 4px 4px 0px 0px var(--color-pink); /* 粉色立體陰影 */
+            transition: transform 0.1s ease;
+        }
+        .card-chiikawa:active {
+            box-shadow: 2px 2px 0px 0px var(--color-pink);
+            transform: translate(2px, 2px); /* 按下時的縮進效果 */
+        }
+
+        /* Input Style */
+        .input-chiikawa {
+            background-color: var(--color-cream);
+            border: 2px solid var(--color-brown);
+            border-radius: 10px;
+            padding: 8px;
+            box-shadow: 2px 2px 0px 0px var(--color-blue);
+        }
+
+        /* Button Style */
+        .btn-chiikawa {
+            border-radius: 9999px; /* 全圓按鈕 */
+            border: 2px solid var(--color-brown);
+            box-shadow: 2px 2px 0px 0px var(--color-brown);
+            font-weight: bold;
+            transition: transform 0.1s ease;
+        }
+        .btn-chiikawa:active {
+            box-shadow: 1px 1px 0px 0px var(--color-brown);
+            transform: translate(1px, 1px);
+        }
+
+        /* Navbar Active State */
+        .nav-item.active {
+            color: var(--color-pink);
+            transform: scale(1.1);
+            transition: all 0.2s;
+        }
+
+        /* Timeline specific styles */
+        .timeline-item {
+            position: relative;
+            padding-left: 25px;
+            margin-bottom: 20px;
+        }
+        .timeline-dot {
+            position: absolute;
+            left: -10px;
+            top: 5px;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background-color: var(--color-pink);
+            border: 3px solid white;
+            box-shadow: 0 0 0 2px var(--color-brown);
+        }
+        .timeline-item:before {
+            content: '';
+            position: absolute;
+            left: 0;
+            top: 25px;
+            bottom: -5px;
+            width: 2px;
+            background-color: var(--color-blue);
+        }
+        .timeline-item:last-child:before {
+            display: none;
+        }
+
+        /* Specific style for important time (集合/WBC) */
+        .important-time {
+            background-color: #F87171; /* 柔和紅 */
+            color: white;
+            padding: 3px 10px;
+            border-radius: 10px;
+            font-weight: bold;
+            font-size: 1rem;
+            display: inline-block;
+            margin-bottom: 5px;
+            border: 2px solid var(--color-brown);
+        }
+        
+        /* Hide sections initially */
+        .tab-content { display: none; }
+        .tab-content.active { display: block; }
+    </style>
+</head>
+<body>
+
+<header class="fixed top-0 left-0 right-0 bg-pink z-50 p-4 border-b-4 border-brown">
+    <h1 class="text-xl text-center mochiy">🌸 歡樂採集之旅！ 🌸</h1>
+</header>
+
+<main class="pt-20 pb-20 container mx-auto p-4">
+
+    <section id="plan-tab" class="tab-content active">
+        <h2 class="text-2xl mochiy mb-4 text-center">✨ 今天的委託 ✨</h2>
+
+        <div id="timeline-container">
+            </div>
+
+        <div class="section card-chiikawa p-4 mt-6">
+            <h3 class="text-lg mochiy mb-2 border-b-2 border-pink pb-2"><i class="fas fa-info-circle mr-2 text-pink"></i> 基本資訊</h3>
+            <div class="text-sm">
+                <p><i class="fas fa-plane mr-2 text-pink"></i>去程: CI108 (TPE 08:30 → NRT 12:45)</p>
+                <p><i class="fas fa-plane mr-2 text-pink"></i>回程: CI101 (NRT 14:00 → TPE 16:35)</p>
+                <p><i class="fas fa-hotel mr-2 text-pink"></i>住宿: 東京巨蛋飯店</p>
+                <p class="text-xs text-gray-500 ml-6">文京區後樂 1-3-61</p>
+            </div>
+        </div>
+    </section>
+
+    <section id="guide-tab" class="tab-content">
+        <h2 class="text-2xl mochiy mb-4 text-center">📖 蘑菇與果實介紹 🍄</h2>
+
+        <div class="section card-chiikawa p-4">
+            <h3 class="text-lg mochiy mb-2 border-b-2 border-pink pb-2">東京巨蛋 - 巨型巢穴！</h3>
+            <p class="guide-body">
+                綽號「Big Egg」，是日本第一個巨蛋體育館，也是棒球巨人隊的主場！在這裡，我們可以看到台灣隊和強大的日本隊比賽。比賽前後，旁邊的**巨蛋城**有可愛的遊樂設施和商店，記得去玩喔！
+            </p>
+            <h3 class="text-lg mochiy mt-4 mb-2 border-b-2 border-pink pb-2">澀谷 Sky - 看到星星的地方！</h3>
+            <p class="guide-body">
+                這是一個高高的展望台，站在上面可以把整個東京的街道都看得清清楚楚！特別是傍晚的時候，能看到太陽下山和城市燈光亮起來，超級浪漫的！
+            </p>
+        </div>
+
+        <div class="section card-chiikawa p-4 mt-4">
+            <h3 class="text-lg mochiy mb-2 border-b-2 border-pink pb-2">🗻 河口湖地圖 (採集點)</h3>
+            <p class="text-sm text-gray-500 mb-2">D5 富士山行程重點區塊：</p>
+            <iframe src="https://www.openstreetmap.org/export/embed.html?bbox=138.7490%2C35.5030%2C138.8350%2C35.5450&layer=mapnik&marker=35.5240%2C138.7920" style="width: 100%; height: 300px; border: 2px solid var(--color-brown);" class="rounded-lg"></iframe>
+        </div>
+    </section>
+
+    <section id="wallet-tab" class="tab-content">
+        <h2 class="text-2xl mochiy mb-4 text-center">💸 小心被騙錢喔 💸</h2>
+
+        <div class="section card-chiikawa p-4 mb-4">
+            <h3 class="text-lg mochiy mb-3 border-b-2 border-blue pb-2"><i class="fas fa-calculator mr-2 text-blue"></i> 日幣換台幣計算機</h3>
+            <label for="fx-rate" class="block text-sm mb-1 text-blue">1 日圓可以換多少台幣？</label>
+            <input type="number" id="fx-rate" value="0.22" step="0.001" class="w-full p-2 mb-3 bg-blue/20 input-chiikawa mochiy text-lg">
+
+            <label for="jpy-input" class="block text-sm mb-1 text-blue">日幣花費 (可以輸入算式)</label>
+            <input type="text" id="jpy-input" placeholder="例如: 500+200*3" class="w-full p-2 bg-pink/20 input-chiikawa mochiy text-2xl">
+            
+            <button onclick="calculateFx()" class="mt-3 w-full bg-pink text-white py-2 btn-chiikawa hover:bg-pink/80 transition duration-200 mochiy">
+                = 換算台幣 (TWD)
+            </button>
+            
+            <div class="mt-4 text-center border-t border-blue/50 pt-3">
+                <p class="text-sm">總共花費: <span id="jpy-result" class="mochiy text-2xl text-brown">0</span> JPY</p>
+                <p class="text-lg text-pink mochiy">大概是: <span id="twd-result" class="mochiy text-3xl">0</span> TWD</p>
+            </div>
+        </div>
+
+        <div class="section card-chiikawa p-4">
+            <h3 class="text-lg mochiy mb-3 border-b-2 border-blue pb-2"><i class="fas fa-hand-holding-dollar mr-2 text-blue"></i> 採買紀錄</h3>
+            <input type="text" id="expense-item" placeholder="買了什麼 (如: 甜點, 鑰匙圈)" class="w-full p-2 mb-2 bg-blue/10 input-chiikawa">
+            <input type="number" id="expense-jpy" placeholder="日幣金額" class="w-full p-2 mb-3 bg-blue/10 input-chiikawa mochiy">
+            
+            <input type="file" id="expense-photo-input" accept="image/*" class="hidden" onchange="handlePhotoUpload(event)">
+            <canvas id="photoCanvas"></canvas>
+            
+            <button onclick="document.getElementById('expense-photo-input').click()" class="w-1/2 bg-gray-300 text-brown py-2 btn-chiikawa hover:bg-gray-400 transition duration-200 text-sm">
+                <i class="fas fa-camera mr-1"></i> 拍照/收據
+            </button>
+            <button onclick="addExpense()" class="w-[calc(50%-8px)] bg-pink text-white py-2 btn-chiikawa hover:bg-pink/80 transition duration-200 text-sm">
+                <i class="fas fa-plus mr-1"></i> 儲存!
+            </button>
+
+            <div id="expense-list" class="mt-4">
+                <div class="text-center text-gray-500 mt-4" id="no-expense-msg">還沒花錢錢... 🥺</div>
+            </div>
+            
+            <div class="mt-4 border-t border-blue/50 pt-3">
+                <p class="text-lg text-pink mochiy">總支出: <span id="total-jpy">0</span> JPY (<span id="total-twd">0</span> TWD)</p>
+            </div>
+        </div>
+    </section>
+
+    <section id="lists-tab" class="tab-content">
+        <h2 class="text-2xl mochiy mb-4 text-center">📝 待辦事項與筆記 📝</h2>
+
+        <div class="section card-chiikawa p-4 mb-4">
+            <h3 class="text-lg mochiy mb-3 border-b-2 border-blue pb-2"><i class="fas fa-clipboard-check mr-2 text-blue"></i> 行前 CheckList</h3>
+            <div id="checklist-container">
+                </div>
+        </div>
+
+        <div class="section card-chiikawa p-4">
+            <h3 class="text-lg mochiy mb-3 border-b-2 border-blue pb-2"><i class="fas fa-pen-to-square mr-2 text-blue"></i> 偷偷筆記</h3>
+            <textarea id="memo-input" rows="4" placeholder="在這裡輸入你的秘密筆記吧！網址會自動變成可愛的連結按鈕喔！" class="w-full p-2 mb-3 bg-pink/10 input-chiikawa"></textarea>
+            <button onclick="saveMemo()" class="w-full bg-blue text-white py-2 btn-chiikawa hover:bg-blue/80 transition duration-200 mochiy">
+                <i class="fas fa-floppy-disk mr-1"></i> 儲存!
+            </button>
+            <div id="memo-output" class="mt-4 text-sm break-words border-t border-gray-300 pt-3">
+                </div>
+        </div>
+    </section>
+
+    <section id="info-tab" class="tab-content">
+        <h2 class="text-2xl mochiy mb-4 text-center">🚨 有困難時請找我 🚨</h2>
+
+        <div class="section card-chiikawa p-4 mb-4">
+            <h3 class="text-lg mochiy mb-2 border-b-2 border-pink pb-2">⚡️ 緊急電話</h3>
+            <p><i class="fas fa-phone mr-2 text-red-500"></i>警察: <span class="mochiy text-xl">110</span></p>
+            <p><i class="fas fa-ambulance mr-2 text-red-500"></i>救護車/火警: <span class="mochiy text-xl">119</span></p>
+            <p class="mt-2"><i class="fas fa-flag mr-2 text-blue"></i>台灣駐日代表處:</p>
+            <p class="ml-6 text-sm text-gray-600">(81) 3-3280-7811</p>
+            <p class="ml-6 text-sm text-gray-600">緊急手機: (81) 90-8534-7333</p>
+        </div>
+
+        <div class="section card-chiikawa p-4 mb-4">
+            <h3 class="text-lg mochiy mb-2 border-b-2 border-pink pb-2">🚫 注意事項 (不要採集到壞東西!)</h3>
+            <ul class="list-disc list-inside text-sm text-gray-600 ml-2">
+                <li>日本**不能帶肉肉**、水果或沒檢疫的動物產品喔！</li>
+                <li>在電車或室內，請**小小聲講話**，不要吵到別人。</li>
+                <li>WBC 巨蛋內，非應援區請**不要站起來**。</li>
+            </ul>
+        </div>
+
+        <div class="section card-chiikawa p-4 links">
+            <h3 class="text-lg mochiy mb-2 border-b-2 border-pink pb-2">連結們</h3>
+            <a href="https://www.jma.go.jp/jma/index.html" target="_blank" class="block py-1 text-blue hover:text-pink transition duration-150 mochiy"><i class="fas fa-cloud-sun mr-2"></i>日本氣象廳 (天氣)</a>
+            <a href="https://www.japan-guide.com/" target="_blank" class="block py-1 text-blue hover:text-pink transition duration-150 mochiy"><i class="fas fa-globe mr-2"></i>旅遊指南</a>
+        </div>
+    </section>
+
+</main>
+
+<nav class="fixed bottom-0 left-0 right-0 bg-cream border-t-4 border-brown z-50 p-2">
+    <div class="flex justify-around items-center h-16">
+        <button class="nav-item active text-gray-500 flex flex-col items-center p-2 text-xs mochiy" onclick="switchTab('plan')">
+            <i class="fas fa-route text-xl"></i>
+            <span class="mt-1">委託</span>
+        </button>
+        <button class="nav-item text-gray-500 flex flex-col items-center p-2 text-xs mochiy" onclick="switchTab('guide')">
+            <i class="fas fa-book-open text-xl"></i>
+            <span class="mt-1">介紹</span>
+        </button>
+        <button class="nav-item text-gray-500 flex flex-col items-center p-2 text-xs mochiy" onclick="switchTab('wallet')">
+            <i class="fas fa-wallet text-xl"></i>
+            <span class="mt-1">花費</span>
+        </button>
+        <button class="nav-item text-gray-500 flex flex-col items-center p-2 text-xs mochiy" onclick="switchTab('lists')">
+            <i class="fas fa-list-check text-xl"></i>
+            <span class="mt-1">清單</span>
+        </button>
+        <button class="nav-item text-gray-500 flex flex-col items-center p-2 text-xs mochiy" onclick="switchTab('info')">
+            <i class="fas fa-circle-info text-xl"></i>
+            <span class="mt-1">求救</span>
+        </button>
+    </div>
+</nav>
+
+<script>
+    // --- Global Data and Initial Load ---
+    const APP_DATA = {
+        schedule: [
+            { day: 'D1 (3/5 四) - 到達！', events: [
+                { time: '12:45', desc: 'NRT 機場抵達', type: 'info' },
+                { time: '14:30', desc: '利木津巴士去飯店', type: 'info' },
+                { time: '16:00', desc: 'Check-in 巨蛋飯店', type: 'hotel', map: 'Tokyo Dome Hotel' },
+                { time: '17:30', desc: 'WBC 台灣 vs 澳洲 ⚾️', type: 'event', map: 'Tokyo Dome' },
+                { time: '21:00', desc: '晚餐 (Mo-Mo-Paradise 壽喜燒)', type: 'food', search: 'Mo-Mo-Paradise LaQua' }
+            ]},
+            { day: 'D2 (3/6 五) - 大戰日！', events: [
+                { time: '09:00', desc: '集合出發 淺草寺', type: 'important', map: 'Sensō-ji' },
+                { time: '11:00', desc: '隅田川看初櫻', type: 'sight' },
+                { time: '13:00', desc: '淺草大黑家天麩羅', type: 'food', search: 'Daikokuya Tempura Asakusa' },
+                { time: '15:30', desc: '晴空塔 (Skytree) 購物', type: 'sight', map: 'Tokyo Skytree' },
+                { time: '19:00', desc: 'WBC 日本 vs 台灣 (🔥)', type: 'important', map: 'Tokyo Dome' }
+            ]},
+            { day: 'D3 (3/7 六)', events: [
+                { time: '09:30', desc: '明治神宮', type: 'sight', map: 'Meiji Jingu' },
+                { time: '11:30', desc: '表參道逛街與午餐 (Afuri 拉麵)', type: 'food', search: 'Afuri Ramen Harajuku' },
+                { time: '14:00', desc: 'WBC 台灣 vs 捷克', type: 'event', map: 'Tokyo Dome' },
+                { time: '18:00', desc: '澀谷 Sky 展望台', type: 'sight', map: 'Shibuya Sky' },
+                { time: '20:00', desc: '新宿回憶橫丁晚餐', type: 'food', map: 'Omoide Yokocho' }
+            ]},
+            { day: 'D4 (3/8 日)', events: [
+                { time: '10:00', desc: '上野公園/東京國立博物館', type: 'sight', map: 'Ueno Park' },
+                { time: '12:00', desc: '阿美橫丁午餐 (海鮮丼)', type: 'food', map: 'Ameya Yokocho' },
+                { time: '14:00', desc: 'WBC 韓國 vs 台灣', type: 'event', map: 'Tokyo Dome' },
+                { time: '18:00', desc: '六本木之丘看東京鐵塔', type: 'sight', map: 'Roppongi Hills' }
+            ]},
+            { day: 'D5 (3/9 一) - 遠足去！', events: [
+                { time: '08:00', desc: '包車出發 河口湖一日遊', type: 'important', map: 'Kawaguchiko Station' },
+                { time: '11:30', desc: '湖畔纜車 (Kachi-Kachi山)', type: 'sight', map: 'Kachi-Kachi Yama Ropeway' },
+                { time: '14:00', desc: '不動茶屋 (Hōtō 鍋) 午餐', type: 'food', search: 'Houtou Fudou Kawaguchiko' },
+                { time: '17:00', desc: '富士山下吉田本町商店街', type: 'sight', map: 'Honcho Street' },
+                { time: '20:30', desc: '返回東京巨蛋飯店', type: 'hotel' }
+            ]},
+            { day: 'D6 (3/10 二) - 回家囉！', events: [
+                { time: '09:00', desc: 'Check-out', type: 'hotel' },
+                { time: '10:00', desc: '東京站 Kitte 購物', type: 'sight', map: 'KITTE Marunouchi' },
+                { time: '12:00', desc: '午餐 (東京站一番街拉麵)', type: 'food', map: 'Tokyo Ramen Street' },
+                { time: '12:30', desc: '搭 N\'EX 去 NRT 機場', type: 'important' }
+            ]}
+        ],
+        checklist: [
+            { item: '護照', checked: false },
+            { item: '日幣現金/信用卡', checked: false },
+            { item: 'eSIM/網卡', checked: false },
+            { item: '充電器/轉接頭', checked: false },
+            { item: '西裝外套(防寒)', checked: false },
+            { item: 'WBC 門票 (電子票截圖)', checked: false }
+        ]
+    };
+
+    document.addEventListener('DOMContentLoaded', () => {
+        loadSchedule();
+        loadChecklist();
+        loadMemo();
+        loadExpenses();
+    });
+
+    // --- Tab Switching Function ---
+    function switchTab(tabId) {
+        document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+        document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
+
+        document.getElementById(`${tabId}-tab`).classList.add('active');
+        document.querySelector(`.nav-item[onclick*='${tabId}']`).classList.add('active');
+    }
+    
+    // --- Utility Functions ---
+    function saveToLocal(key, data) {
+        localStorage.setItem(key, JSON.stringify(data));
+    }
+
+    function loadFromLocal(key, defaultValue = null) {
+        const data = localStorage.getItem(key);
+        return data ? JSON.parse(data) : defaultValue;
+    }
+
+    function getMapUrl(location) {
+        const base = "https://maps.google.com/?q=";
+        return base + encodeURIComponent(location + ", Tokyo, Japan");
+    }
+
+    // --- TAB 1: PLAN (Schedule) ---
+    function loadSchedule() {
+        const container = document.getElementById('timeline-container');
+        container.innerHTML = APP_DATA.schedule.map(dayData => `
+            <div class="section card-chiikawa p-4 mb-5">
+                <h3 class="text-xl mochiy mb-3 border-b-2 border-pink pb-2 text-pink">${dayData.day}</h3>
+                ${dayData.events.map(event => `
+                    <div class="timeline-item">
+                        <div class="timeline-dot"></div>
+                        <div class="${event.type === 'important' ? 'important-time mochiy' : 'time-label mochiy'}">${event.time}</div>
+                        <div class="ml-1">${event.desc}</div>
+                        ${(event.map || event.search) ? `
+                            <div class="mt-2 flex space-x-2">
+                                ${event.map ? `<a href="${getMapUrl(event.map)}" target="_blank" class="text-xs bg-blue text-white px-3 py-1 btn-chiikawa hover:bg-blue/80 transition duration-200 mochiy"><i class="fas fa-location-dot"></i> 地圖</a>` : ''}
+                                ${event.search ? `<a href="${getMapUrl(event.search)}" target="_blank" class="text-xs bg-pink text-white px-3 py-1 btn-chiikawa hover:bg-pink/80 transition duration-200 mochiy"><i class="fas fa-utensils"></i> 吃飯搜尋</a>` : ''}
+                            </div>
+                        ` : ''}
+                    </div>
+                `).join('')}
+            </div>
+        `).join('');
+    }
+
+    // --- TAB 3: WALLET (Expense & FX) ---
+    let expenses = loadFromLocal('expenses', []);
+    let currentPhotoBase64 = null; 
+
+    function calculateFx() {
+        const inputElement = document.getElementById('jpy-input');
+        const jpyResultElement = document.getElementById('jpy-result');
+        const twdResultElement = document.getElementById('twd-result');
+        const fxRate = parseFloat(document.getElementById('fx-rate').value) || 0.22;
+        
+        const expression = inputElement.value.replace(/[^-()\d/*+.]/g, ''); 
+        let jpyTotal = 0;
+
+        try {
+            jpyTotal = new Function('return ' + expression)();
+            if (isNaN(jpyTotal)) jpyTotal = 0;
+        } catch (e) {
+            jpyTotal = 0;
+            console.error("Math evaluation error:", e);
+        }
+
+        const twdTotal = jpyTotal * fxRate;
+        jpyResultElement.textContent = Math.round(jpyTotal).toLocaleString('en');
+        twdResultElement.textContent = Math.round(twdTotal).toLocaleString('en');
+    }
+    
+    // Image handling for LocalStorage: Compress and convert to Base64
+    function handlePhotoUpload(event) {
+        const file = event.target.files[0];
+        if (!file) return;
+
+        const reader = new FileReader();
+        reader.onload = (e) => {
+            const img = new Image();
+            img.onload = () => {
+                const canvas = document.getElementById('photoCanvas');
+                const ctx = canvas.getContext('2d');
+                
+                const MAX_SIZE = 200;
+                let width = img.width;
+                let height = img.height;
+
+                if (width > height) {
+                    if (width > MAX_SIZE) {
+                        height *= MAX_SIZE / width;
+                        width = MAX_SIZE;
+                    }
+                } else {
+                    if (height > MAX_SIZE) {
+                        width *= MAX_SIZE / height;
+                        height = MAX_SIZE;
+                    }
+                }
+
+                canvas.width = width;
+                canvas.height = height;
+                ctx.drawImage(img, 0, 0, width, height);
+                
+                currentPhotoBase64 = canvas.toDataURL('image/jpeg', 0.7);
+                alert("收據照片已壓縮並暫存囉！請點擊 '儲存!' 按鈕。");
+            };
+            img.src = e.target.result;
+        };
+        reader.readAsDataURL(file);
+    }
+
+    function addExpense() {
+        const item = document.getElementById('expense-item').value.trim();
+        const jpy = parseInt(document.getElementById('expense-jpy').value);
+        const fxRate = parseFloat(document.getElementById('fx-rate').value) || 0.22;
+
+        if (!item || isNaN(jpy) || jpy <= 0) {
+            alert('要輸入買了什麼和日幣金額啦！');
+            return;
+        }
+
+        const newExpense = {
+            id: Date.now(),
+            item: item,
+            jpy: jpy,
+            twd: Math.round(jpy * fxRate),
+            photo: currentPhotoBase64,
+            date: new Date().toLocaleDateString('zh-TW', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })
+        };
+
+        expenses.unshift(newExpense);
+        saveToLocal('expenses', expenses);
+        
+        document.getElementById('expense-item').value = '';
+        document.getElementById('expense-jpy').value = '';
+        currentPhotoBase64 = null; 
+        loadExpenses();
+    }
+
+    function loadExpenses() {
+        const listContainer = document.getElementById('expense-list');
+        const totalJpyEl = document.getElementById('total-jpy');
+        const totalTwdEl = document.getElementById('total-twd');
+        
+        if (expenses.length === 0) {
+            listContainer.innerHTML = '<div class="text-center text-gray-500 mt-4" id="no-expense-msg">還沒花錢錢... 🥺</div>';
+            totalJpyEl.textContent = '0';
+            totalTwdEl.textContent = '0';
+            return;
+        }
+        
+        if (document.getElementById('no-expense-msg')) {
+             document.getElementById('no-expense-msg').remove();
+        }
+
+        const totalJPY = expenses.reduce((sum, exp) => sum + exp.jpy, 0);
+        const totalTWD = expenses.reduce((sum, exp) => sum + exp.twd, 0);
+        
+        totalJpyEl.textContent = totalJPY.toLocaleString('en');
+        totalTwdEl.textContent = totalTWD.toLocaleString('en');
+
+        listContainer.innerHTML = expenses.map(exp => `
+            <div class="flex items-center justify-between p-3 border-b-2 border-blue/30 last:border-b-0 hover:bg-blue/10 transition duration-150">
+                <div class="flex items-center">
+                    ${exp.photo ? `<img src="${exp.photo}" class="w-10 h-10 object-cover mr-3 rounded-xl border-2 border-brown" onclick="showFullImage('${exp.photo}')">` : '<div class="w-10 h-10 mr-3 rounded-xl bg-gray-300 flex items-center justify-center text-xs text-gray-500"><i class="fas fa-image"></i></div>'}
+                    <div>
+                        <p class="font-bold text-base">${exp.item}</p>
+                        <p class="text-xs text-gray-600">${exp.date}</p>
+                    </div>
+                </div>
+                <div class="text-right mochiy">
+                    <p class="text-lg text-pink">${exp.jpy.toLocaleString('en')} JPY</p>
+                    <p class="text-xs text-gray-500">TWD ${exp.twd.toLocaleString('en')}</p>
+                    <button onclick="deleteExpense(${exp.id})" class="text-xs text-red-500 hover:text-red-400 ml-2"><i class="fas fa-trash-can"></i></button>
+                </div>
+            </div>
+        `).join('');
+    }
+
+    function deleteExpense(id) {
+        if (confirm("真的要刪掉這個花費嗎？")) {
+            expenses = expenses.filter(exp => exp.id !== id);
+            saveToLocal('expenses', expenses);
+            loadExpenses();
+        }
+    }
+
+    function showFullImage(base64Image) {
+        const newWindow = window.open();
+        newWindow.document.write(`
+            <html><head><title>收據照片</title>
+            <style>body { background: #FFFBF5; margin: 0; display: flex; justify-content: center; align-items: center; } img { max-width: 100vw; max-height: 100vh; object-fit: contain; border: 4px solid #FFC0CB; border-radius: 15px; }</style>
+            </head><body><img src="${base64Image}"></body></html>
+        `);
+    }
+    
+    // --- TAB 4: LISTS (Checklist & Memo) ---
+    function loadChecklist() {
+        let savedChecklist = loadFromLocal('checklist', APP_DATA.checklist);
+        APP_DATA.checklist = savedChecklist; 
+        renderChecklist();
+    }
+
+    function renderChecklist() {
+        const container = document.getElementById('checklist-container');
+        container.innerHTML = APP_DATA.checklist.map((item, index) => `
+            <div class="flex items-center py-2 border-b border-gray-300 last:border-b-0">
+                <input type="checkbox" id="check-${index}" class="form-checkbox h-5 w-5 bg-white border-2 border-brown rounded-md text-pink focus:ring-pink checked:bg-pink checked:border-pink" ${item.checked ? 'checked' : ''} onchange="toggleChecklistItem(${index})">
+                <label for="check-${index}" class="ml-3 text-base ${item.checked ? 'line-through text-gray-500' : 'text-brown'}">${item.item}</label>
+            </div>
+        `).join('');
+    }
+
+    function toggleChecklistItem(index) {
+        APP_DATA.checklist[index].checked = !APP_DATA.checklist[index].checked;
+        saveToLocal('checklist', APP_DATA.checklist);
+        renderChecklist();
+    }
+
+    // Memo
+    function saveMemo() {
+        const memoText = document.getElementById('memo-input').value;
+        saveToLocal('memo', memoText);
+        loadMemo();
+        alert('筆記寫好囉！');
+    }
+
+    function loadMemo() {
+        const memoText = loadFromLocal('memo', '在這裡輸入你的秘密筆記吧！');
+        document.getElementById('memo-input').value = memoText;
+        displayMemo(memoText);
+    }
+
+    function displayMemo(text) {
+        const output = document.getElementById('memo-output');
+        const urlRegex = /(https?:\/\/[^\s]+)/g;
+        const htmlContent = text.replace(/\n/g, '<br>').replace(urlRegex, (url) => {
+            return `<a href="${url}" target="_blank" class="text-xs bg-blue text-white px-3 py-1 btn-chiikawa inline-block mt-2 mb-1 hover:bg-blue/80 transition duration-200 mochiy"><i class="fas fa-link mr-1"></i> 開啟連結</a>`;
+        });
+        output.innerHTML = htmlContent;
+    }
+</script>
+
+</body>
+</html>
+```
